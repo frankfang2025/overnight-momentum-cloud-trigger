@@ -58,7 +58,11 @@ async function deliver(phase, scheduledFor = new Date()) {
 }
 
 async function runMorningExit() {
-  const openTarget = utcTarget(1, 30, mode === "morning_next" ? 1 : 0);
+  // Jobs normally start on the previous UTC evening, but a delayed runner may
+  // not start until after UTC midnight. Choose the same upcoming Shanghai
+  // morning in both cases instead of accidentally waiting an extra day.
+  const dayOffset = new Date().getUTCHours() >= 18 ? 1 : 0;
+  const openTarget = utcTarget(1, 30, dayOffset);
   await waitUntil(withDeliveryOffset(openTarget));
   await deliver("open_check", openTarget);
 

@@ -1,0 +1,21 @@
+name: Keep scheduled workflows active
+
+on:
+  schedule:
+    - cron: "23 5 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record scheduler maintenance activity
+        run: |
+          git config user.name "overnight-scheduler-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keep cloud scheduler active"
+          git push

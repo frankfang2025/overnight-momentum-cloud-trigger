@@ -1,0 +1,48 @@
+name: Reliable cloud paper-trading trigger
+
+on:
+  schedule:
+    # Morning exits start on the previous UTC day and wait in the cloud until
+    # 09:30 Asia/Shanghai. Two lanes protect against a delayed runner queue.
+    - cron: "17 21 * * 0-4"
+    - cron: "17 23 * * 0-4"
+    # Close screening starts several hours early and waits until 14:59 Shanghai.
+    - cron: "17 1 * * 1-5"
+    - cron: "17 3 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "health, morning, morning_next or close"
+        required: false
+        default: "health"
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait in cloud and deliver strategy phase
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          SCHEDULER_SECRET: ${{ secrets.SCHEDULER_SECRET }}
+          SITES_BYPASS_TOKEN: ${{ secrets.SITES_BYPASS_TOKEN }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          mode="${INPUT_MODE:-health}"
+          lane="manual"
+          offset="0"
+
+          case "$EVENT_SCHEDULE" in
+            "17 21 * * 0-4") mode="morning_next"; lane="morning-primary" ;;
+            "17 23 * * 0-4") mode="morning_next"; lane="morning-backup"; offset="20" ;;
+            "17 1 * * 1-5") mode="close"; lane="close-primary" ;;
+            "17 3 * * 1-5") mode="close"; lane="close-backup"; offset="20" ;;
+          esac
+
+          SCHEDULER_LANE="$lane" DELIVERY_OFFSET_SECONDS="$offset" \
+            node scheduler.mjs "$mode"

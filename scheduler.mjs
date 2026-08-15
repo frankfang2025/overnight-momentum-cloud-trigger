@@ -86,9 +86,12 @@ async function runMorningExit() {
 }
 
 async function runCloseScreen() {
-  const target = utcTarget(6, 59);
-  await waitUntil(withDeliveryOffset(target));
-  await deliver("screen_buy", target);
+  const signalTarget = utcTarget(6, 55);
+  await waitUntil(withDeliveryOffset(signalTarget));
+  await deliver("screen_signal", signalTarget);
+  const buyTarget = utcTarget(6, 59);
+  await waitUntil(withDeliveryOffset(buyTarget));
+  await deliver("screen_buy", buyTarget);
 }
 
 if (mode === "morning" || mode === "morning_next") await runMorningExit();

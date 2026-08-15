@@ -6,7 +6,7 @@ on:
     # 09:30 Asia/Shanghai. Two lanes protect against a delayed runner queue.
     - cron: "17 21 * * 0-4"
     - cron: "17 23 * * 0-4"
-    # Close screening starts several hours early and waits until 14:59 Shanghai.
+    # V2 close workflow locks signals at 14:55 and paper-buys at 14:59 Shanghai.
     - cron: "17 1 * * 1-5"
     - cron: "17 3 * * 1-5"
   workflow_dispatch:
